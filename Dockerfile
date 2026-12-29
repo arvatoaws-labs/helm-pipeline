@@ -1,11 +1,11 @@
-FROM ghcr.io/arvatoaws-labs/fedora:44
+FROM ghcr.io/arvatoaws-labs/fedora:45
 
 VOLUME /var/lib/docker
 
 ADD det-arch.sh /usr/local/bin
 
 # base
-RUN dnf upgrade -y && dnf install -y sed wget curl kubernetes1.36-client git openssh-clients jq bc findutils unzip gawk openssl procps-ng which file ping clang bsdtar && dnf clean all
+RUN dnf upgrade -y && dnf install --allowerasing -y sed wget curl kubernetes1.37-client git openssh-clients jq bc findutils unzip gawk openssl procps-ng which file ping clang bsdtar && dnf clean all
 
 # github
 ADD gh-scripts/* /usr/local/bin/
@@ -13,14 +13,14 @@ ADD gh-scripts/* /usr/local/bin/
 # custom
 ADD custom-scripts/* /usr/local/bin/
 
-ARG BUILDX_VERSION=0.35.0
+ARG BUILDX_VERSION=0.38.2
 COPY --from=docker /usr/local/bin/docker /usr/bin/
 RUN mkdir -p /usr/local/lib/docker/cli-plugins && \
     curl -fsSL https://github.com/docker/buildx/releases/download/v$BUILDX_VERSION/buildx-v$BUILDX_VERSION.linux-`det-arch.sh a r` > /usr/local/lib/docker/cli-plugins/docker-buildx && \
     chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx && \
     docker buildx version
 
-RUN dnf install -y dnf5-plugins && dnf config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo && dnf install -y gh --repo gh-cli
+RUN dnf install -y dnf5-plugins && dnf config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo && dnf install -y gh --repo gh-cli && dnf clean all
 
 RUN groupadd sudo
 RUN echo '%sudo ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
@@ -36,14 +36,14 @@ RUN echo 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' >> /root/.bash
 
 USER debug
 WORKDIR /home/debug
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install helm
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install hub
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install kustomize
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install awscli
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install eksctl
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install popeye
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install yq
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install fluxcd/tap/flux
+# One layer so the install, the cleanup and the cache removal share a
+# single diff. cleanup -s reclaims outdated bottles/build deps; the cache
+# dir still holds the just-downloaded bottles of the installed formulae
+# (~230MB), which are a pure download cache, so remove them too.
+RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && \
+    brew install helm hub kustomize awscli eksctl popeye yq fluxcd && \
+    brew cleanup -s && \
+    rm -rf ~/.cache/Homebrew
 USER root
 WORKDIR /root
 
