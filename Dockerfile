@@ -43,7 +43,7 @@ RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install awscl
 RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install eksctl
 RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install popeye
 RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install yq
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install fluxcd/tap/flux
+RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install fluxcd
 USER root
 WORKDIR /root
 
