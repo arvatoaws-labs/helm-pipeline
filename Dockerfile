@@ -20,7 +20,7 @@ RUN mkdir -p /usr/local/lib/docker/cli-plugins && \
     chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx && \
     docker buildx version
 
-RUN dnf install -y dnf5-plugins && dnf config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo && dnf install -y gh --repo gh-cli
+RUN dnf install -y dnf5-plugins && dnf config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo && dnf install -y gh --repo gh-cli && dnf clean all
 
 RUN groupadd sudo
 RUN echo '%sudo ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
@@ -36,14 +36,14 @@ RUN echo 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' >> /root/.bash
 
 USER debug
 WORKDIR /home/debug
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install helm
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install hub
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install kustomize
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install awscli
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install eksctl
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install popeye
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install yq
-RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && brew install fluxcd
+# One layer so the install, the cleanup and the cache removal share a
+# single diff. cleanup -s reclaims outdated bottles/build deps; the cache
+# dir still holds the just-downloaded bottles of the installed formulae
+# (~230MB), which are a pure download cache, so remove them too.
+RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && \
+    brew install helm hub kustomize awscli eksctl popeye yq fluxcd && \
+    brew cleanup -s && \
+    rm -rf ~/.cache/Homebrew
 USER root
 WORKDIR /root
 
