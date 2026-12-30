@@ -13,14 +13,12 @@ ADD gh-scripts/* /usr/local/bin/
 # custom
 ADD custom-scripts/* /usr/local/bin/
 
-ARG BUILDX_VERSION=0.38.2
+ARG BUILDX_VERSION=0.39.1
 COPY --from=docker /usr/local/bin/docker /usr/bin/
 RUN mkdir -p /usr/local/lib/docker/cli-plugins && \
     curl -fsSL https://github.com/docker/buildx/releases/download/v$BUILDX_VERSION/buildx-v$BUILDX_VERSION.linux-`det-arch.sh a r` > /usr/local/lib/docker/cli-plugins/docker-buildx && \
     chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx && \
     docker buildx version
-
-RUN dnf install -y dnf5-plugins && dnf config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo && dnf install -y gh --repo gh-cli && dnf clean all
 
 RUN groupadd sudo
 RUN echo '%sudo ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
@@ -41,7 +39,7 @@ WORKDIR /home/debug
 # dir still holds the just-downloaded bottles of the installed formulae
 # (~230MB), which are a pure download cache, so remove them too.
 RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" && \
-    brew install helm hub kustomize awscli eksctl popeye yq fluxcd && \
+    brew install helm hub kustomize awscli eksctl popeye yq fluxcd gh && \
     brew cleanup -s && \
     rm -rf ~/.cache/Homebrew
 USER root
@@ -63,3 +61,4 @@ RUN ln -s /home/linuxbrew/.linuxbrew/bin/flux /usr/bin/flux
 RUN ln -s /home/linuxbrew/.linuxbrew/bin/kustomize /usr/bin/kustomize
 RUN ln -s /home/linuxbrew/.linuxbrew/bin/eksctl /usr/bin/eksctl
 RUN ln -s /home/linuxbrew/.linuxbrew/bin/hub /usr/bin/hub
+RUN ln -s /home/linuxbrew/.linuxbrew/bin/gh /usr/bin/gh
